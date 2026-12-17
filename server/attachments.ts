@@ -133,9 +133,11 @@ export async function searchAttachments(
         const fileName = path.split(/[\\/]/).pop() ?? path;
         items.push({
           id: `${path}#${match.name}`,
-          identifier: `${fileName} › ${match.name}`,
+          // The picker and the prompt chip print identifier, title and subtitle side by side,
+          // so each carries a different fact: the file, the object, its kind.
+          identifier: fileName,
           title: match.name,
-          subtitle: `${match.kind} in ${fileName}`,
+          subtitle: match.kind.replace("-", " "),
           url: pathToFileURL(path).toString(),
           text,
           resourceType: "sqlite-object",

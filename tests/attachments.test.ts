@@ -52,7 +52,8 @@ describe("attachment search", () => {
     expect(items).toHaveLength(1);
     const item = items[0];
     expect(item?.title).toBe("orders");
-    expect(item?.identifier).toBe("shop.db › orders");
+    expect(item?.identifier).toBe("shop.db");
+    expect(item?.subtitle).toBe("table");
     expect(item?.resourceType).toBe("sqlite-object");
     expect(item?.url.startsWith("file://")).toBe(true);
     expect(item?.text).toContain("CREATE TABLE orders");
