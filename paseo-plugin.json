@@ -2,10 +2,16 @@
   "id": "paseo-sqlite-studio",
   "name": "SQLite Studio",
   "description": "Browses and edits SQLite databases on the daemon that owns them",
+  "icon": "assets/icon.png",
   "media": [
     "assets/screenshot-data.png",
+    "assets/screenshot-open.png",
+    "assets/screenshot-file-tab.png",
     "assets/screenshot-structure.png",
-    "assets/screenshot-sql.png"
+    "assets/screenshot-sql.png",
+    "assets/screenshot-edit.png",
+    "assets/screenshot-export.png",
+    "assets/screenshot-attach.png"
   ],
   "requirements": {
     "paseo": ">=0.12.0"

@@ -155,7 +155,7 @@ function pairDifference(first, second) {
 
 const directory = resolve(process.argv[2] ?? "assets");
 const files = readdirSync(directory)
-  .filter((name) => name.endsWith(".png"))
+  .filter((name) => name.startsWith("screenshot-") && name.endsWith(".png"))
   .sort();
 if (files.length === 0) {
   console.error(`no PNG files in ${directory}`);
@@ -181,6 +181,8 @@ for (const name of files) {
 for (let index = 0; index < decoded.length; index += 1) {
   for (let other = index + 1; other < decoded.length; other += 1) {
     const difference = pairDifference(decoded[index].image, decoded[other].image);
+    // Frames of different sizes cannot be the same capture.
+    if (Number.isNaN(difference)) continue;
     console.log(`${decoded[index].name} vs ${decoded[other].name}: mean channel difference ${difference}`);
     if (!(difference > 3)) {
       failures.push(`${decoded[index].name} and ${decoded[other].name} look like the same frame (difference ${difference})`);

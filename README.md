@@ -14,15 +14,34 @@ before you turn on editing.
 
 ## Screens
 
-Data and structure, side by side:
+Open a database from the sidebar entry: type a path, start from a recent workspace, or pick a
+recent file.
+
+![Open panel with the path field, recent workspaces, a directory listing and recents](assets/screenshot-open.png)
+
+Or click a `.db` file in a workspace's file explorer and it opens as a tab.
+
+![A database opened as a file tab beside the workspace file explorer](assets/screenshot-file-tab.png)
+
+Data and structure:
 
 | Data | Structure |
 | --- | --- |
 | ![Data grid with the schema tree beside it](assets/screenshot-data.png) | ![Columns, indexes, foreign keys and the DDL for a table](assets/screenshot-structure.png) |
 
-The SQL console:
+The read-only SQL console, and exports to a file on the daemon:
 
-![Grouped query results with statement history below](assets/screenshot-sql.png)
+| SQL | Export |
+| --- | --- |
+| ![Grouped query results with statement history below](assets/screenshot-sql.png) | ![Export dialog with formats and the target file](assets/screenshot-export.png) |
+
+Row editing, once you switch it on for that file:
+
+![Row editor for one product with a changed stock value](assets/screenshot-edit.png)
+
+Attach a table to a prompt, so the agent gets its schema and a few sample rows:
+
+![Attachment picker listing tables, then the attached table in the composer](assets/screenshot-attach.png)
 
 ## What it does
 
@@ -88,6 +107,10 @@ paseo plugin reload paseo-sqlite-studio
 ```
 
 `scratch/` holds generated databases and screenshots, and is not committed.
+
+The listing images come from a throwaway daemon with demo data: `tools/make-demo.mjs` builds the
+database, `tools/capture-media.mjs` drives the web app (its header lists the setup) and
+`node tools/check-media.mjs` checks the result. The icon source is `assets/icon.svg`.
 `pnpm-workspace.yaml` exempts the current Paseo SDK release from pnpm's minimum-release-age policy,
 otherwise a freshly published version gets rejected on a clean install.
 
