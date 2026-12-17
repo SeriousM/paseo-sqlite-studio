@@ -1,4 +1,5 @@
-import { useSettings } from "@getpaseo/plugin/client";
+import { useActionHandler, useActionScope, useSettings } from "@getpaseo/plugin/client";
+import { Shortcut } from "@getpaseo/plugin/client/ui";
 import { FlatList, Modal, ScrollView, TextInput, copyText, useToast } from "@getpaseo/plugin/client/react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
@@ -82,6 +83,7 @@ export function SqlConsole({ theme, layout, handleId, object }: SqlConsoleProps)
       buttonActive: { backgroundColor: theme.colors.accent, borderColor: theme.colors.accent },
       buttonDisabled: { opacity: 0.4 },
       buttonText: { color: theme.colors.foreground, fontSize: 12 },
+      runLabel: { flexDirection: "row" as const, alignItems: "center" as const, gap: 6 },
       buttonTextActive: { color: theme.colors.accentForeground, fontSize: 12 },
       label: { color: theme.colors.foregroundMuted, fontSize: 12 },
       status: { color: theme.colors.foregroundMuted, fontSize: 12 },
@@ -222,6 +224,12 @@ export function SqlConsole({ theme, layout, handleId, object }: SqlConsoleProps)
     void runner.start({ kind: "sql", handleId, sql: trimmed, limit });
   }
 
+  const runScope = useActionScope("sql-console");
+  useActionHandler("sql.run", () => run(sql), {
+    scope: runScope,
+    enabled: !runner.running && sql.trim().length > 0,
+  });
+
   function copyCell(text: string) {
     void copyText(text).then(
       () => toast.show("Copied to the clipboard."),
@@ -261,6 +269,7 @@ export function SqlConsole({ theme, layout, handleId, object }: SqlConsoleProps)
 
   return (
     <View style={styles.root}>
+      {runner.watcher}
       <View style={styles.editor}>
         <TextInput
           value={sql}
@@ -282,7 +291,10 @@ export function SqlConsole({ theme, layout, handleId, object }: SqlConsoleProps)
             style={[styles.button, runner.running || sql.trim().length === 0 ? styles.buttonDisabled : null]}
             onPress={() => run(sql)}
           >
-            <Text style={styles.buttonText}>Run</Text>
+            <View style={styles.runLabel}>
+              <Text style={styles.buttonText}>Run</Text>
+              <Shortcut action="sql.run" />
+            </View>
           </Pressable>
           {runner.running ? (
             <Pressable

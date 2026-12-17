@@ -1,6 +1,6 @@
-import type { RpcInput, RpcOutput } from "@getpaseo/plugin";
-import { useEffect, useRef, useState } from "react";
-import { usePaseo, useRpc } from "@getpaseo/plugin/client";
+import type { RpcInput, RpcOutput, SubscriptionEvent } from "@getpaseo/plugin";
+import { createElement, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
+import { usePaseo, useRpc, useSubscription } from "@getpaseo/plugin/client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { z } from "zod";
 import type {
@@ -25,11 +25,11 @@ import {
   readObject,
   readStats,
   saveBlob,
-  pollJob,
   readRows,
   readSchema,
   startJob,
   updateRow,
+  watchJob,
 } from "../shared/contracts";
 
 export type Cell = z.infer<typeof cellSchema>;
@@ -48,7 +48,7 @@ export type DirectoryListing = RpcOutput<typeof listDirectory>;
 export type CellValue = RpcOutput<typeof readCell>;
 export type DatabaseInfo = OpenedDatabase["info"];
 export type ColumnStats = RpcOutput<typeof readStats>;
-export type JobStatus = RpcOutput<typeof pollJob>;
+export type JobStatus = SubscriptionEvent<typeof watchJob>;
 export type JobResult = NonNullable<JobStatus["result"]>;
 export type JobRequest = RpcInput<typeof startJob>;
 export type WriteValue = z.infer<typeof writeValueSchema>;
@@ -132,57 +132,55 @@ export function useCellValue() {
   });
 }
 
-/** Polling cadence while a job runs; fast enough to feel live, cheap enough to ignore. */
-const JOB_POLL_MS = 400;
-
 export interface JobRunner {
   status: JobStatus | null;
   running: boolean;
+  /** Follows the running job; render it anywhere in the component using the runner. */
+  watcher: ReactElement | null;
   start: (input: JobRequest) => Promise<void>;
   cancel: () => Promise<void>;
   reset: () => void;
 }
 
-/** Starts a daemon-side job and polls it until it settles. */
+function failedStatus(kind: JobRequest["kind"], jobId: string, error: unknown, startedAt = Date.now()): JobStatus {
+  return {
+    jobId,
+    kind,
+    state: "failed",
+    startedAt,
+    elapsedMs: Date.now() - startedAt,
+    result: null,
+    error: error instanceof Error ? error.message : String(error),
+  };
+}
+
+/** Subscribes to one job while mounted; the daemon pushes each change. */
+function JobWatcher({ jobId, onStatus }: { jobId: string; onStatus: (status: JobStatus) => void }) {
+  const subscription = useSubscription(watchJob, { jobId }, onStatus);
+  const failed = subscription.status === "error" ? subscription.error : null;
+  useEffect(() => {
+    if (failed) onStatus(failedStatus("sql", jobId, failed));
+  }, [failed, jobId, onStatus]);
+  return null;
+}
+
+/** Starts a daemon-side job and follows it until it settles. */
 export function useJobRunner(): JobRunner {
   const startJobRpc = useRpc(startJob);
-  const pollJobRpc = useRpc(pollJob);
   const cancelJobRpc = useRpc(cancelJob);
   const [status, setStatus] = useState<JobStatus | null>(null);
   const jobIdRef = useRef<string | null>(null);
+  const onStatus = useCallback((next: JobStatus) => {
+    // A late event from a job the user already replaced must not overwrite the new one.
+    if (next.jobId !== jobIdRef.current) return;
+    setStatus((previous) => (previous ? { ...next, kind: previous.kind } : next));
+  }, []);
 
-  useEffect(() => {
-    if (status?.state !== "running") return;
-    const jobId = jobIdRef.current;
-    if (jobId === null) return;
-    let cancelled = false;
-    const timer = setInterval(() => {
-      void pollJobRpc({ jobId })
-        .then((next) => {
-          if (!cancelled) setStatus(next);
-        })
-        .catch((error: unknown) => {
-          if (cancelled) return;
-          setStatus({
-            jobId,
-            kind: status.kind,
-            state: "failed",
-            startedAt: status.startedAt,
-            elapsedMs: status.elapsedMs,
-            result: null,
-            error: error instanceof Error ? error.message : String(error),
-          });
-        });
-    }, JOB_POLL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(timer);
-    };
-  }, [pollJobRpc, status]);
-
+  const running = status?.state === "running";
   return {
     status,
-    running: status?.state === "running",
+    running,
+    watcher: running && status ? createElement(JobWatcher, { key: status.jobId, jobId: status.jobId, onStatus }) : null,
     async start(input) {
       setStatus(null);
       try {
@@ -198,22 +196,15 @@ export function useJobRunner(): JobRunner {
           error: null,
         });
       } catch (error) {
-        setStatus({
-          jobId: "",
-          kind: input.kind,
-          state: "failed",
-          startedAt: Date.now(),
-          elapsedMs: 0,
-          result: null,
-          error: error instanceof Error ? error.message : String(error),
-        });
+        jobIdRef.current = null;
+        setStatus(failedStatus(input.kind, "", error));
       }
     },
     async cancel() {
       const jobId = jobIdRef.current;
       if (jobId === null) return;
+      // The watcher delivers the cancelled state.
       await cancelJobRpc({ jobId });
-      setStatus(await pollJobRpc({ jobId }));
     },
     reset() {
       jobIdRef.current = null;

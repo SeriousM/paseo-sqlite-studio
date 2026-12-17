@@ -31,6 +31,9 @@ const RETAINED_JOBS = 20;
 /** Rows a worker may accumulate before it reports a partial result. */
 const WORKER_TIME_BUDGET_MS = 20_000;
 
+/** Called once when a job settles; `watched` is false when no client was following it. */
+export type JobSettledListener = (status: JobStatus, watched: boolean) => void;
+
 interface JobRecord {
   status: JobStatus;
   worker: WorkerRun | null;
@@ -39,8 +42,12 @@ interface JobRecord {
 
 export class JobRegistry {
   readonly #jobs = new Map<string, JobRecord>();
+  readonly #watchers = new Map<string, Set<(status: JobStatus) => void>>();
 
-  constructor(private readonly engine: SqliteEngine) {}
+  constructor(
+    private readonly engine: SqliteEngine,
+    private readonly onSettled: JobSettledListener = () => {},
+  ) {}
 
   start(request: JobRequest): { jobId: string } {
     this.#prune();
@@ -80,6 +87,21 @@ export class JobRegistry {
     return { ...record.status };
   }
 
+  /** Follows one job; the listener sees every state change. Returns the remover. */
+  watch(jobId: string, listener: (status: JobStatus) => void): () => void {
+    this.poll(jobId);
+    let listeners = this.#watchers.get(jobId);
+    if (!listeners) {
+      listeners = new Set();
+      this.#watchers.set(jobId, listeners);
+    }
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+      if (listeners.size === 0) this.#watchers.delete(jobId);
+    };
+  }
+
   cancel(jobId: string): boolean {
     const record = this.#jobs.get(jobId);
     if (!record) return false;
@@ -93,6 +115,7 @@ export class JobRegistry {
       if (record.status.state === "running") record.cancel();
     }
     this.#jobs.clear();
+    this.#watchers.clear();
   }
 
   #prune(): void {
@@ -110,6 +133,14 @@ export class JobRegistry {
     record.status.error = error;
     record.status.elapsedMs = Date.now() - record.status.startedAt;
     record.worker = null;
+    const listeners = [...(this.#watchers.get(record.status.jobId) ?? [])];
+    const status = { ...record.status };
+    for (const listener of listeners) listener(status);
+    try {
+      this.onSettled(status, listeners.length > 0);
+    } catch (error) {
+      console.error("[sqlite] job settled listener failed", error);
+    }
   }
 
   async #runSqlJob(record: JobRecord, entry: DatabaseEntry, request: Extract<JobRequest, { kind: "sql" }>): Promise<void> {

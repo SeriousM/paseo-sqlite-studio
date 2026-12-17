@@ -272,9 +272,6 @@ export function startJobOf(jobs: JobRegistry, input: JobRequest) {
   return jobs.start(input);
 }
 
-export function pollJobOf(jobs: JobRegistry, input: { jobId: string }) {
-  return jobs.poll(input.jobId);
-}
 
 export function cancelJobOf(jobs: JobRegistry, input: { jobId: string }) {
   return { cancelled: jobs.cancel(input.jobId) };

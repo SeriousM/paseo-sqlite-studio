@@ -26,5 +26,7 @@ export const viewerSettings = defineSettings({
       .default([]),
     /** Databases the user allowed editing on, by path. */
     writablePaths: z.array(z.string()).default([]),
+    /** Gives agents on this host the read-only sqlite_schema and sqlite_query tools. */
+    agentTools: z.boolean().default(true),
   }),
 });

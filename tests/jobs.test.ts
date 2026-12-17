@@ -118,6 +118,43 @@ describe("SQL jobs", () => {
   });
 });
 
+describe("job watching", () => {
+  it("pushes the settled status to watchers and reports that someone watched", async () => {
+    const { engine, handleId } = await fixture();
+    const settled: Array<{ status: JobStatus; watched: boolean }> = [];
+    const jobs = new JobRegistry(engine, (status, watched) => settled.push({ status, watched }));
+    registries.push(jobs);
+    const seen: JobStatus[] = [];
+    const { jobId } = jobs.start({ kind: "sql", handleId, sql: "select count(*) from items", limit: 1 });
+    const stop = jobs.watch(jobId, (status) => seen.push(status));
+    await waitForJob(jobs, jobId);
+    stop();
+    expect(seen.map((status) => status.state)).toEqual(["done"]);
+    expect(settled).toHaveLength(1);
+    expect(settled[0]?.watched).toBe(true);
+  });
+
+  it("reports an unwatched export once it settles", async () => {
+    const { engine, handleId, directory } = await fixture();
+    const settled: Array<{ status: JobStatus; watched: boolean }> = [];
+    const jobs = new JobRegistry(engine, (status, watched) => settled.push({ status, watched }));
+    registries.push(jobs);
+    const target = join(directory, "unwatched.csv");
+    const { jobId } = jobs.start({ kind: "export", handleId, object: "items", format: "csv", targetPath: target });
+    const stop = jobs.watch(jobId, () => {});
+    stop();
+    await waitForJob(jobs, jobId);
+    expect(settled).toHaveLength(1);
+    expect(settled[0]?.watched).toBe(false);
+    expect(settled[0]?.status.result).toMatchObject({ kind: "export", rows: 300 });
+  });
+
+  it("refuses to watch an unknown job", async () => {
+    const { jobs } = await fixture();
+    expect(() => jobs.watch("nope", () => {})).toThrow(/no longer tracked/i);
+  });
+});
+
 describe("export jobs", () => {
   it("writes CSV, JSONL, SQL, Markdown, and HTML files", async () => {
     const { jobs, handleId, directory } = await fixture();

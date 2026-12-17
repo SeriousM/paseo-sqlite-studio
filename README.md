@@ -57,11 +57,14 @@ Attach a table to a prompt, so the agent gets its schema and a few sample rows:
   `is NULL`, `is not NULL`).
 - Full cell view: long text scrolls, blobs show as base64 with their size, `NULL` is not an empty
   string.
-- SQL console with history and saved queries. Export a result as CSV, TSV, JSON, JSONL, Markdown,
-  SQL inserts or HTML.
+- SQL console with history and saved queries; `Mod+Enter` runs, rebindable in Settings → Shortcuts.
+  Export a result as CSV, TSV, JSON, JSONL, Markdown, SQL inserts or HTML. An export you walk away
+  from ends with a Paseo notification.
 - Insert, update and delete rows after you enable editing for that database. Open a cell and pick
   Edit row, or click the pencil in the row gutter; the form opens on the column you clicked.
 - Attachment source that puts a table's schema, keys and sample rows into a composer prompt.
+- Read-only agent tools `sqlite_schema` and `sqlite_query`, attached to every agent whose provider
+  accepts plugin tools (omp yes, pi not yet). Switch them off in the plugin's settings.
 
 ## How it works
 
@@ -89,12 +92,10 @@ Read the source before installing.
 
 ## Requirements
 
-- Paseo 0.12.0 or later.
+- Paseo 0.21.0 or later, on the daemon and in the app.
 - Node 22.13 or newer on the daemon host. The desktop app bundles a suitable runtime; a daemon from
   npm or Docker uses the Node on that machine. The plugin says clearly when `node:sqlite` is
   missing.
-- Opening a database from a file tab needs Paseo 0.13.0 or later. On 0.12 it still works from the
-  plugin's own screen. The panel registration is feature-detected, so one build covers both.
 
 ## Development
 
@@ -123,14 +124,14 @@ otherwise a freshly published version gets rejected on a clean install.
 
 ## Public now
 
-The repository is public and this is the 1.1.4 release. I built the thing I wanted, so it follows my
+The repository is public and this is the 1.2.0 release. I built the thing I wanted, so it follows my
 own habits first. Bug reports and patches are welcome, keep them to the point.
 
 ## Layout
 
 ```
-index.client.tsx     app entry: screen, sidebar item, command center, file panel, attachment source
-index.server.ts      daemon entry: RPC handlers, jobs, settings
+index.client.tsx     app entry: screen, sidebar item, actions and keys, file panel, attachment source, settings
+index.server.ts      daemon entry: RPCs, job subscription, agent tools, notifications, settings
 client/              React Native surfaces
 server/              engine, introspection, queries, exports, mutations, jobs
 shared/              Zod contracts, value encoding, settings, attachment definition

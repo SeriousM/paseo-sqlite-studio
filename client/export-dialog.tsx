@@ -208,6 +208,7 @@ export function ExportDialog({
       }}
     >
       <Modal.Content>
+        {runner.watcher}
         <View style={styles.body}>
           <Text style={styles.subtitle}>{object}</Text>
 

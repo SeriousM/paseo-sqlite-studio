@@ -2,6 +2,7 @@ import type { PluginClientContext, PluginSidebarItemProps } from "@getpaseo/plug
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
 import { SqliteFilePanel } from "./client/file-panel";
 import { SqliteScreen } from "./client/sqlite-screen";
+import { SqliteSettingsScreen } from "./client/settings-screen";
 import { sqliteAttachments } from "./shared/attachment";
 import { DATABASE_EXTENSIONS } from "./shared/databases";
 
@@ -19,32 +20,31 @@ export default function contribute(client: PluginClientContext) {
   const cleanups: Array<() => void> = [
     client.addScreen({ id: "sqlite", title: "SQLite Studio", Component: SqliteScreen }),
     client.addSidebarHeaderItem({ id: "sqlite", title: "SQLite Studio", Component: SqliteSidebarItem }),
-    client.addCommandCenterItem({
-      id: "open-sqlite-database",
+    client.addAction({
+      id: "open",
       title: "Open SQLite Studio",
       icon: "Database",
-      keywords: ["sqlite", "studio", "database", "db", "table", "schema", "query"],
       context: "global",
-      onSelect({ openScreen }) {
-        openScreen({ screenId: "sqlite" });
-      },
+      run: ({ openScreen }) => openScreen({ screenId: "sqlite" }),
+    }),
+    // Handled by the SQL console while it is mounted; rebindable in Settings > Shortcuts.
+    client.addAction({ id: "sql.run", title: "Run SQL statement", icon: "Play", context: "global" }),
+    client.addKeybinding({ action: "sql.run", combo: "Mod+Enter", when: { scope: "sql-console" } }),
+    client.addCommandCenterItem({
+      id: "open-sqlite-database",
+      action: "open",
+      keywords: ["sqlite", "studio", "database", "db", "table", "schema", "query"],
     }),
     client.addAttachmentSource(sqliteAttachments),
+    client.addFilePanel({
+      id: "sqlite-viewer",
+      title: "SQLite Studio",
+      icon: "Database",
+      files: { extensions: DATABASE_EXTENSIONS },
+      Component: SqliteFilePanel,
+    }),
+    client.addSettingsScreen({ id: "settings", title: "SQLite Studio", icon: "Database", Component: SqliteSettingsScreen }),
   ];
-
-  // File panels arrive with Paseo 0.13. The runtime check keeps this plugin usable
-  // on 0.12 hosts, where the method does not exist yet.
-  if (typeof client.addFilePanel === "function") {
-    cleanups.push(
-      client.addFilePanel({
-        id: "sqlite-viewer",
-        title: "SQLite Studio",
-        icon: "Database",
-        files: { extensions: DATABASE_EXTENSIONS },
-        Component: SqliteFilePanel,
-      }),
-    );
-  }
 
   return () => {
     for (const cleanup of cleanups) cleanup();

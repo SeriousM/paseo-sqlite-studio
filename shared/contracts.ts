@@ -1,4 +1,4 @@
-import { defineRpc } from "@getpaseo/plugin";
+import { defineRpc, defineSubscription } from "@getpaseo/plugin";
 import { z } from "zod";
 
 /**
@@ -424,10 +424,14 @@ export const startJob = defineRpc({
   output: z.object({ jobId: z.string() }),
 });
 
-export const pollJob = defineRpc({
-  name: "sqlite.job.poll",
+/**
+ * Streams a job's status: once on subscribe, then on every change and on a short tick
+ * while it runs, so the elapsed time stays live without the client polling.
+ */
+export const watchJob = defineSubscription({
+  name: "sqlite.job.watch",
   input: z.object({ jobId: z.string() }),
-  output: jobStatusSchema,
+  event: jobStatusSchema,
 });
 
 export const cancelJob = defineRpc({

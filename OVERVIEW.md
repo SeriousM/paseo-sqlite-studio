@@ -22,8 +22,7 @@ Two requirements are worth knowing:
 - The daemon host needs Node 22.13 or newer, because the plugin uses Node's own SQLite module. The
   desktop app bundles a suitable runtime. A daemon installed through npm or Docker uses the Node on
   that machine, and the plugin says so plainly when the module is missing.
-- Opening a database directly from a file tab needs Paseo 0.13.0 or later, which is released. On 0.12
-  the plugin still works from its own screen, and the file viewer keeps its binary preview message.
+- The plugin needs Paseo 0.21.0 or later on the daemon and in the app.
 
 ## Reading databases
 
@@ -44,12 +43,14 @@ takes as long as reading it. Long text and binary values arrive as previews; the
 fetched when you open a cell, and binary values are shown as base64.
 
 The SQL console runs read-only statements against the open database and keeps your last statements as
-history. Statements that can take a long time run as a job that reports progress and can be
-cancelled; the console notes when a scan hit its time budget and more rows exist.
+history. Ctrl+Enter (Cmd+Enter on macOS) runs the statement; the key can be changed under Settings,
+Shortcuts. Statements that can take a long time run as a job whose progress the daemon streams to the
+console, and can be cancelled; the console notes when a scan hit its time budget and more rows exist.
 
 Exports write a file on the machine running the daemon, in CSV, TSV, JSON, JSONL, Markdown, SQL
 insert statements, or HTML. An export covers the current filters and sort, refuses to replace an
-existing file unless you allow it, and stops with a warning after five million rows.
+existing file unless you allow it, and stops with a warning after five million rows. If you leave the
+export dialog while an export runs, Paseo sends a notification when it finishes or fails.
 
 ## Editing rows
 
@@ -71,13 +72,23 @@ four kilobytes. It searches tables and views in the databases you opened recentl
 owns them. The attached text becomes part of the prompt, so the schema and sample rows go to the
 agent provider you selected, like anything else you type there.
 
+## Agent tools
+
+Agents on a daemon with the plugin get two tools: `sqlite_schema` lists the tables and views of a file,
+or describes one of them in detail with sample rows, and `sqlite_query` runs one read statement and
+returns up to 500 rows as a table. Both open the file read-only, so an agent cannot change data
+through them, and relative paths resolve against the agent's working directory. Tool results go to
+the agent's provider, like the rest of the conversation. Paseo delivers plugin tools only to
+providers that accept them; omp agents get them, pi agents currently do not. Turn the tools off under
+Settings, Plugins, SQLite Studio; agents that are already running keep the tools they started with.
+
 ## Data and permissions
 
 The plugin runs unsandboxed as trusted code. Server code reads the database files you open, writes
 snapshot copies to the daemon's temporary directory, and writes export files to the paths you choose.
 It sends nothing anywhere else and contacts no external service. Settings are stored per daemon: the
 recent database paths, the SQL history, the paths you allowed editing on, the page size, and the last
-browsed directory. Editing state and history stay on the daemon, and removing the plugin removes
+browsed directory, and whether agents get the tools. Editing state and history stay on the daemon, and removing the plugin removes
 them.
 
 Known limits: no schema changes (no `CREATE`, `ALTER`, or `DROP` from the interface), no import, no

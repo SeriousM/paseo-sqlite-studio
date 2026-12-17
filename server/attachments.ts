@@ -15,14 +15,23 @@ const MAX_DATABASES = 6;
 const SAMPLE_ROWS = 3;
 const MAX_TEXT_CHARS = 4000;
 
-function markdownTable(columns: readonly string[], rows: readonly (readonly string[])[]): string {
+/** A cell as prompt text: previews stay previews, blobs are described, never inlined. */
+export function cellText(cell: Cell): string {
+  if (cell === null) return "NULL";
+  if (typeof cell === "string" || typeof cell === "number") return String(cell);
+  if (cell.kind === "bigint") return cell.value;
+  if (cell.kind === "longtext") return `${cell.preview}… (${cell.size} chars)`;
+  return `BLOB (${cell.size} bytes)`;
+}
+
+export function markdownTable(columns: readonly string[], rows: readonly (readonly string[])[]): string {
   const header = `| ${columns.join(" | ")} |`;
   const divider = `| ${columns.map(() => "---").join(" | ")} |`;
   const body = rows.map((row) => `| ${row.map((cell) => cell.replace(/\|/g, "\\|").replace(/\r?\n/g, " ")).join(" | ")} |`);
   return [header, divider, ...body].join("\n");
 }
 
-async function describeObject(engine: SqliteEngine, handleId: string, name: string): Promise<string | null> {
+export async function describeObject(engine: SqliteEngine, handleId: string, name: string): Promise<string | null> {
   const entry = engine.get(handleId);
   const db = entry.db;
   const kind = listObjects(db).find((object) => object.name === name);
@@ -85,13 +94,7 @@ async function describeObject(engine: SqliteEngine, handleId: string, name: stri
           markdownTable(
             sample.columns.map((column) => column.name),
             sample.rows.map((row) =>
-              row.map((cell) => {
-                if (cell === null) return "NULL";
-                if (typeof cell === "string" || typeof cell === "number") return String(cell);
-                if (cell.kind === "bigint") return cell.value;
-                if (cell.kind === "longtext") return `${cell.preview}… (${cell.size} chars)`;
-                return `BLOB (${cell.size} bytes)`;
-              }),
+              row.map(cellText),
             ),
           ),
         );
