@@ -1,5 +1,6 @@
 import type { PluginServerContext } from "@getpaseo/plugin/server";
 import { createAgentTools } from "./server/agent-tools";
+import { archiveWarnings, closeHandlesInside } from "./server/archive-check";
 import { searchSqliteObjects } from "./shared/attachment";
 import { viewerSettings } from "./shared/settings";
 import { searchAttachments } from "./server/attachments";
@@ -66,6 +67,14 @@ export default function contribute(server: PluginServerContext) {
   });
   const settings = server.registerSettings(viewerSettings);
   const agentTools = createAgentTools(engine);
+
+  server.addHook("workspace.archive.before", async ({ workspace }) => {
+    const warnings = archiveWarnings(engine, jobs, workspace.cwd);
+    return warnings.length > 0 ? { warnings } : undefined;
+  });
+  server.addHook("workspace.archive.after", async ({ workspace }) => {
+    closeHandlesInside(engine, workspace.cwd);
+  });
 
   server.addHook("agent.open.before", async ({ request }) => {
     if (request.purpose === "history" || !request.capabilities.tools) return;

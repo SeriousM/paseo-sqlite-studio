@@ -62,9 +62,11 @@ Attach a table to a prompt, so the agent gets its schema and a few sample rows:
   from ends with a Paseo notification.
 - Insert, update and delete rows after you enable editing for that database. Open a cell and pick
   Edit row, or click the pencil in the row gutter; the form opens on the column you clicked.
+- Archive check: archiving a workspace waits for your confirmation while an export writes into it or
+  one of its databases is open for editing.
 - Attachment source that puts a table's schema, keys and sample rows into a composer prompt.
 - Read-only agent tools `sqlite_schema` and `sqlite_query`, attached to every agent whose provider
-  accepts plugin tools (omp yes, pi not yet). Switch them off in the plugin's settings.
+  accepts plugin tools (pi and omp do). Switch them off in the plugin's settings.
 
 ## How it works
 
@@ -92,7 +94,7 @@ Read the source before installing.
 
 ## Requirements
 
-- Paseo 0.21.0 or later, on the daemon and in the app.
+- Paseo 0.22.0 or later, on the daemon and in the app.
 - Node 22.13 or newer on the daemon host. The desktop app bundles a suitable runtime; a daemon from
   npm or Docker uses the Node on that machine. The plugin says clearly when `node:sqlite` is
   missing.
@@ -131,7 +133,7 @@ own habits first. Bug reports and patches are welcome, keep them to the point.
 
 ```
 index.client.tsx     app entry: screen, sidebar item, actions and keys, file panel, attachment source, settings
-index.server.ts      daemon entry: RPCs, job subscription, agent tools, notifications, settings
+index.server.ts      daemon entry: RPCs, job subscription, agent tools, archive check, notifications
 client/              React Native surfaces
 server/              engine, introspection, queries, exports, mutations, jobs
 shared/              Zod contracts, value encoding, settings, attachment definition

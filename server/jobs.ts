@@ -36,6 +36,7 @@ export type JobSettledListener = (status: JobStatus, watched: boolean) => void;
 
 interface JobRecord {
   status: JobStatus;
+  request: JobRequest;
   worker: WorkerRun | null;
   cancel: () => void;
 }
@@ -66,6 +67,7 @@ export class JobRegistry {
         result: null,
         error: null,
       },
+      request,
       worker: null,
       cancel: () => {},
     };
@@ -85,6 +87,16 @@ export class JobRegistry {
     if (!record) throw new Error("That job is no longer tracked. Start it again.");
     if (record.status.state === "running") record.status.elapsedMs = Date.now() - record.status.startedAt;
     return { ...record.status };
+  }
+
+  /** Exports still writing, with the file each one writes to. */
+  runningExports(): Array<{ jobId: string; targetPath: string; object: string }> {
+    const exports: Array<{ jobId: string; targetPath: string; object: string }> = [];
+    for (const record of this.#jobs.values()) {
+      if (record.status.state !== "running" || record.request.kind !== "export") continue;
+      exports.push({ jobId: record.status.jobId, targetPath: record.request.targetPath, object: record.request.object });
+    }
+    return exports;
   }
 
   /** Follows one job; the listener sees every state change. Returns the remover. */

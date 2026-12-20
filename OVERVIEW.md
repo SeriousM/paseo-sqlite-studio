@@ -22,7 +22,7 @@ Two requirements are worth knowing:
 - The daemon host needs Node 22.13 or newer, because the plugin uses Node's own SQLite module. The
   desktop app bundles a suitable runtime. A daemon installed through npm or Docker uses the Node on
   that machine, and the plugin says so plainly when the module is missing.
-- The plugin needs Paseo 0.21.0 or later on the daemon and in the app.
+- The plugin needs Paseo 0.22.0 or later on the daemon and in the app.
 
 ## Reading databases
 
@@ -79,8 +79,15 @@ or describes one of them in detail with sample rows, and `sqlite_query` runs one
 returns up to 500 rows as a table. Both open the file read-only, so an agent cannot change data
 through them, and relative paths resolve against the agent's working directory. Tool results go to
 the agent's provider, like the rest of the conversation. Paseo delivers plugin tools only to
-providers that accept them; omp agents get them, pi agents currently do not. Turn the tools off under
+providers that accept them; pi and omp agents both get them. Turn the tools off under
 Settings, Plugins, SQLite Studio; agents that are already running keep the tools they started with.
+
+## Archiving workspaces
+
+Archiving a worktree workspace deletes its folder. Before an archive, the plugin reports an export
+still writing a file inside the workspace and any database in it that is open for editing, and Paseo
+holds the archive until you confirm it. After an archive, the plugin closes its handles on files in
+that workspace.
 
 ## Data and permissions
 
