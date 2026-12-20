@@ -32,7 +32,7 @@ a snapshot can miss changes that were not yet checkpointed, and it is deleted wh
 database. Files that are not SQLite databases, including encrypted databases, are reported as such
 instead of failing obscurely.
 
-The schema tree groups tables, views, virtual tables, indexes, and triggers, and nests the shadow
+The schema tree groups tables, views, virtual tables, indexes, and triggers, can be resized by dragging its edge, and nests the shadow
 tables of a virtual table under it. Selecting an object shows its structure: columns with declared
 type, nullability, defaults, primary key position, uniqueness, and generated columns, plus indexes,
 foreign keys with their actions, and the original DDL.
@@ -94,7 +94,7 @@ that workspace.
 The plugin runs unsandboxed as trusted code. Server code reads the database files you open, writes
 snapshot copies to the daemon's temporary directory, and writes export files to the paths you choose.
 It sends nothing anywhere else and contacts no external service. Settings are stored per daemon: the
-recent database paths, the SQL history, the paths you allowed editing on, the page size, and the last
+recent database paths, the SQL history, the paths you allowed editing on, the page size, the schema tree width, and the last
 browsed directory, and whether agents get the tools. Editing state and history stay on the daemon, and removing the plugin removes
 them.
 

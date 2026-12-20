@@ -49,6 +49,8 @@ Attach a table to a prompt, so the agent gets its schema and a few sample rows:
   browser (it starts from your recent workspaces) or pick from recents.
 - Schema tree for tables, views, virtual tables with their shadow tables, indexes and triggers,
   with counts per group.
+- Drag the edge of the schema tree to resize it (80 to 640 px); the width is kept per daemon.
+  Contributed by heshiming.
 - Per-object structure: columns with declared type and affinity, `NOT NULL`, defaults, primary key
   position, uniqueness, generated and hidden columns; index origin and columns; foreign keys with
   their actions; the original DDL.
@@ -126,7 +128,7 @@ otherwise a freshly published version gets rejected on a clean install.
 
 ## Public now
 
-The repository is public and this is the 1.2.0 release. I built the thing I wanted, so it follows my
+The repository is public and this is the 1.2.1 release. I built the thing I wanted, so it follows my
 own habits first. Bug reports and patches are welcome, keep them to the point.
 
 ## Layout
